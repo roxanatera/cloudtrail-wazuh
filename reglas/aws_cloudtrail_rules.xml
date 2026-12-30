@@ -1,0 +1,104 @@
+<!--
+  Reglas propias para CloudTrail. Probadas con Wazuh 4.7.5.
+  Archivo en el servidor: /var/ossec/etc/rules/aws_cloudtrail_rules.xml
+  Usa los ID 100200-100223.
+-->
+<group name="amazon,aws,aws_cloudtrail,">
+
+  <!-- 1. USO DE ROOT -->
+  <rule id="100200" level="8">
+    <if_sid>80200</if_sid>
+    <field name="aws.source">cloudtrail</field>
+    <field name="aws.userIdentity.type">^Root$</field>
+    <options>no_full_log</options>
+    <description>AWS: actividad de ROOT: $(aws.eventName) en $(aws.eventSource)</description>
+    <mitre><id>T1078.004</id></mitre>
+    <group>aws_root,</group>
+  </rule>
+
+  <!-- Acciones que un servicio de AWS hace en nombre de root: no avisar -->
+  <rule id="100201" level="0">
+    <if_sid>100200</if_sid>
+    <field name="aws.userIdentity.invokedBy">amazonaws.com$|^AWS Internal$</field>
+    <description>AWS: accion de un servicio en nombre de root (ignorada)</description>
+  </rule>
+
+  <rule id="100202" level="12">
+    <if_sid>100200</if_sid>
+    <field name="aws.eventName">^ConsoleLogin$</field>
+    <field name="aws.responseElements.ConsoleLogin">^Success$</field>
+    <options>no_full_log</options>
+    <description>AWS: ROOT ha entrado en la consola desde $(aws.sourceIPAddress)</description>
+    <mitre><id>T1078.004</id></mitre>
+    <group>aws_root,authentication_success,</group>
+  </rule>
+
+  <rule id="100203" level="14">
+    <if_sid>100202</if_sid>
+    <field name="aws.additionalEventData.MFAUsed">^No$</field>
+    <options>no_full_log</options>
+    <description>AWS: ROOT ha entrado SIN MFA desde $(aws.sourceIPAddress)</description>
+    <mitre><id>T1078.004</id></mitre>
+    <group>aws_root,aws_sin_mfa,authentication_success,</group>
+  </rule>
+
+  <rule id="100204" level="10">
+    <if_sid>100200</if_sid>
+    <field name="aws.eventName">^ConsoleLogin$</field>
+    <field name="aws.responseElements.ConsoleLogin">^Failure$</field>
+    <options>no_full_log</options>
+    <description>AWS: intento FALLIDO de entrar como ROOT desde $(aws.sourceIPAddress)</description>
+    <mitre><id>T1110</id></mitre>
+    <group>aws_root,authentication_failed,</group>
+  </rule>
+
+  <!-- 2. ACCESO A LA CONSOLA SIN MFA (usuarios IAM) -->
+  <!-- Solo IAMUser: en accesos federados AWS siempre marca MFAUsed=No -->
+  <rule id="100210" level="10">
+    <if_sid>80253</if_sid>
+    <field name="aws.userIdentity.type">^IAMUser$</field>
+    <field name="aws.responseElements.ConsoleLogin">^Success$</field>
+    <field name="aws.additionalEventData.MFAUsed">^No$</field>
+    <options>no_full_log</options>
+    <description>AWS: $(aws.userIdentity.userName) ha entrado SIN MFA desde $(aws.sourceIPAddress)</description>
+    <mitre><id>T1078.004</id></mitre>
+    <group>aws_sin_mfa,authentication_success,</group>
+  </rule>
+
+  <!-- 3. CLAVES DE ACCESO NUEVAS -->
+  <rule id="100220" level="10">
+    <if_sid>80202</if_sid>
+    <field name="aws.eventName">^CreateAccessKey$</field>
+    <options>no_full_log</options>
+    <description>AWS: clave de acceso NUEVA para $(aws.responseElements.accessKey.userName), creada por $(aws.userIdentity.arn)</description>
+    <mitre><id>T1098.001</id></mitre>
+    <group>aws_clave_nueva,</group>
+  </rule>
+
+  <rule id="100221" level="6">
+    <if_sid>100220</if_sid>
+    <field name="aws.errorCode">\.+</field>
+    <options>no_full_log</options>
+    <description>AWS: intento fallido de crear una clave de acceso por $(aws.userIdentity.arn): $(aws.errorCode)</description>
+    <group>aws_clave_nueva,</group>
+  </rule>
+
+  <!-- Root creando una clave: el caso mas grave -->
+  <rule id="100222" level="14">
+    <if_sid>100200</if_sid>
+    <field name="aws.eventName">^CreateAccessKey$</field>
+    <options>no_full_log</options>
+    <description>AWS: ROOT ha creado una clave de acceso NUEVA desde $(aws.sourceIPAddress)</description>
+    <mitre><id>T1098.001</id></mitre>
+    <group>aws_root,aws_clave_nueva,</group>
+  </rule>
+
+  <rule id="100223" level="10">
+    <if_sid>100222</if_sid>
+    <field name="aws.errorCode">\.+</field>
+    <options>no_full_log</options>
+    <description>AWS: intento fallido de ROOT de crear una clave de acceso: $(aws.errorCode)</description>
+    <group>aws_root,aws_clave_nueva,</group>
+  </rule>
+
+</group>

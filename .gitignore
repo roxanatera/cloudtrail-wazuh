@@ -1,0 +1,7 @@
+# Capturas SIN tapar: nunca publicar
+originales/
+# Credenciales
+*.csv
+*.pem
+.env
+credentials
