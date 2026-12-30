@@ -35,6 +35,9 @@ Laboratorio personal en el que llevo los registros de una cuenta de AWS a un SIE
 - [x] Conectar Wazuh con el bucket
 - [x] Generar eventos reales y comprobar las alertas
 
+> [!NOTE]
+> El laboratorio terminó el 30/12/2026. Después eliminé el trail, los buckets, el usuario IAM y su política, y desactivé la conexión en Wazuh, para no dejar recursos ni claves sin uso.
+
 ## Arquitectura
 
 ```mermaid
