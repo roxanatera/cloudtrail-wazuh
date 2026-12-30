@@ -1,4 +1,4 @@
-# 🛡️ Detección de amenazas en AWS con CloudTrail y Wazuh
+# Detección de amenazas en AWS con CloudTrail y Wazuh
 
 ![Estado](https://img.shields.io/badge/estado-terminado-brightgreen)
 ![Wazuh](https://img.shields.io/badge/Wazuh-4.7.5-blue)
